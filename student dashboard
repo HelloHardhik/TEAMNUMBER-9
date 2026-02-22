@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Analytics System</title>
+  <style>
+    table, th, td { border: 1px solid #000; border-collapse: collapse; padding: 6px 10px; }
+    th { background: #eee; }
+  </style>
+</head>
+<body>
+  <h1>Student Analytics Dashboard</h1>
+
+  <!-- Form -->
+  <form onsubmit="addNewStudent(event)">
+    <label for="studentId">Enter Student ID:</label>
+    <input type="text" id="studentId" name="studentId" required>
+    <br><br>
+
+    <label for="studentName">Enter Student Name:</label>
+    <input type="text" id="studentName" name="studentName" required>
+    <br><br>
+
+    <label for="maths">Enter Maths marks </label>
+    <input type="text" id="maths" name="maths" required>
+    <br><br>
+
+    <label for="physics">Enter Physics marks </label>
+    <input type="text" id="physics" name="physics" required>
+    <br><br>
+
+    <label for="chemistry">Enter Chemistry marks </label>
+    <input type="text" id="chemistry" name="chemistry" required>
+    <br><br>
+
+    <label for="computer">Enter Computer marks </label>
+    <input type="text" id="computer" name="computer" required>
+    <br><br>
+
+    <label for="biology">Enter Biology marks </label>
+    <input type="text" id="biology" name="biology" required>
+    <br><br>
+
+    <button type="submit">Submit</button>
+  </form>
+
+  <br>
+  <label id="val"></label>
+  <br><br>
+
+  
+  <table>
+    <thead>
+      <tr>
+        <th>Id</th>
+        <th>Name</th>
+        <th>Total</th>
+        <th>Average</th>
+        <th>Grade</th>
+        <th>Status</th>
+        <th>
+          <select name="opt" id="opt" onchange="applyFilter()">
+            <option value="showAll">show All</option>
+            <option value="passOnly">pass Only</option>
+            <option value="failOnly">fail Only</option>
+            <option value="top3">Top 3</option>
+          </select>
+        </th>
+      </tr>
+    </thead>
+    <tbody id="studentBody">
+
+    </tbody>
+  </table>
+
+  
+  <h2>Class Analytics</h2>
+  <p>Class Average: <span id="classAvg">-</span></p>
+  <p>Highest Score: <span id="highScore">-</span></p>
+  <p>Lowest Score: <span id="lowScore">-</span></p>
+  <p>Pass Count: <span id="passCount">-</span></p>
+  <p>Fail Count: <span id="failCount">-</span></p>
+
+  <script>
+    const students = [];
+
+    function addNewStudent(e) {
+      e.preventDefault();
+
+      const id = document.getElementById("studentId").value.trim();
+      const name = document.getElementById("studentName").value.trim();
+
+      const maths = parseFloat(document.getElementById("maths").value);
+      const physics = parseFloat(document.getElementById("physics").value);
+      const chemistry = parseFloat(document.getElementById("chemistry").value);
+      const computer = parseFloat(document.getElementById("computer").value);
+      const biology = parseFloat(document.getElementById("biology").value);
+
+      const marksArr = [maths, physics, chemistry, computer, biology];
+
+      // validate
+      const isValid = marksArr.every(m => !isNaN(m) && m >= 0 && m <= 100);
+      if (!id || !name || !isValid) {
+        alert("Please enter valid ID, Name and marks between 0 and 100.");
+        return;
+      }
+
+      const total = maths + physics + chemistry + computer + biology;
+      const average = total / 5;
+
+      // grade
+      let grade = "";
+      if (average >= 90) grade = "A";
+      else if (average >= 75) grade = "B";
+      else if (average >= 60) grade = "C";
+      else if (average >= 40) grade = "D";
+      else grade = "F";
+
+      const isPass = average >= 40;
+
+      const student = {
+        id,
+        name,
+        total,
+        average,
+        grade,
+        isPass,
+        status: ""
+      };
+
+      students.push(student);
+
+      renderTable();
+      updateAnalytics();
+
+      document.getElementById("val").innerText = `Last total: ${total}`;
+
+      e.target.reset();
+    }
+
+    function updateStatuses() {
+      const sorted = [...students].sort((a, b) => b.total - a.total);
+      const top3Ids = sorted.slice(0, 3).map(s => s.id);
+
+      students.forEach(s => {
+        if (top3Ids.includes(s.id)) {
+          s.status = "Topper";
+        } else {
+          s.status = s.isPass ? "Pass" : "Fail";
+        }
+      });
+    }
+
+    function getFilteredStudents() {
+      const opt = document.getElementById("opt").value;
+      let list = [...students];
+
+      if (opt === "passOnly") {
+        list = list.filter(s => s.isPass);
+      } else if (opt === "failOnly") {
+        list = list.filter(s => !s.isPass);
+      } else if (opt === "top3") {
+        list = list.sort((a, b) => b.total - a.total).slice(0, 3);
+      }
+      return list;
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("studentBody");
+      tbody.innerHTML = "";
+
+      const list = getFilteredStudents();
+
+      list.forEach(s => {
+        const tr = document.createElement("tr");
+
+        const tdId = document.createElement("td");
+        tdId.textContent = s.id;
+
+        const tdName = document.createElement("td");
+        tdName.textContent = s.name;
+
+        const tdTotal = document.createElement("td");
+        tdTotal.textContent = s.total;
+
+        const tdAvg = document.createElement("td");
+        tdAvg.textContent = s.average.toFixed(2);
+
+        const tdGrade = document.createElement("td");
+        tdGrade.textContent = s.grade;
+
+        const tdStatus = document.createElement("td");
+        tdStatus.textContent = s.status;
+
+        if (s.status === "Topper") {
+          tdStatus.style.backgroundColor = "rgb(255, 208, 0)";
+          tdStatus.style.color = "white";
+        } else if (s.status === "Pass") {
+          tdStatus.style.backgroundColor = "green";
+          tdStatus.style.color = "white";
+        } else {
+          tdStatus.style.backgroundColor = "red";
+          tdStatus.style.color = "white";
+        }
+
+        tr.appendChild(tdId);
+        tr.appendChild(tdName);
+        tr.appendChild(tdTotal);
+        tr.appendChild(tdAvg);
+        tr.appendChild(tdGrade);
+        tr.appendChild(tdStatus);
+
+        const tdEmpty = document.createElement("td");
+        tr.appendChild(tdEmpty);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateAnalytics() {
+      if (students.length === 0) return;
+
+      const totals = students.map(s => s.total);
+      const sumTotals = totals.reduce((a, b) => a + b, 0);
+      const classAvg = sumTotals / students.length;
+
+      const highScore = Math.max(...totals);
+      const lowScore = Math.min(...totals);
+
+      const passCount = students.filter(s => s.isPass).length;
+      const failCount = students.filter(s => !s.isPass).length;
+
+      document.getElementById("classAvg").innerText = classAvg.toFixed(2);
+      document.getElementById("highScore").innerText = highScore;
+      document.getElementById("lowScore").innerText = lowScore;
+      document.getElementById("passCount").innerText = passCount;
+      document.getElementById("failCount").innerText = failCount;
+    }
+
+    function applyFilter() {
+      updateStatuses();
+      renderTable();
+    }
+  </script>
+</body>
+</html>
